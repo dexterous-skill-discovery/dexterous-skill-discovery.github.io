@@ -12,7 +12,10 @@
         rel="stylesheet">
 
   <script>
-    window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] } };
+    window.MathJax = {
+      loader: { load: ['[tex]/mathtools'] },
+      tex: { inlineMath: [['\\(', '\\)']], packages: { '[+]': ['mathtools'] } }
+    };
   </script>
   <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js"></script>
 
@@ -49,13 +52,13 @@
       margin-right: auto;
     }
 
-    /* Extends into the side margins so the gaps have room. Videos are scaled to 82.5%, gaps to 56.25%. */
+    /* Extends into the side margins so the gaps have room. Videos are scaled to 82.5%, gaps to 42.1875%. */
     .video-row {
       --base-width: calc((min(960px, 100vw - 3rem) - 1.5rem) / 4);
       --video-width: calc(0.825 * var(--base-width));
       display: flex;
       justify-content: center;
-      gap: clamp(0.28125rem, calc(0.5625 * (100vw - 3rem - 4 * var(--base-width)) / 3), 4.21875rem);
+      gap: clamp(0.2109375rem, calc(0.421875 * (100vw - 3rem - 4 * var(--base-width)) / 3), 3.1640625rem);
       margin: 0 calc(50% - 50vw + 0.75rem);
     }
     .video-row > * {
@@ -98,29 +101,44 @@
     @media (max-width: 768px) {
       .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    /* Same grid, but an incomplete last/first row is centred instead of left-aligned. */
+    .video-grid.centered {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .video-grid.centered figure { flex: 0 0 calc((100% - (var(--cols, 3) - 1) * 1rem) / var(--cols, 3)); }
+    @media (max-width: 768px) {
+      .video-grid.centered figure { flex-basis: calc((100% - 1rem) / 2); }
+    }
 
     /* Skill comparison: a label column followed by one column per embodiment. */
+    /* One banner per method; the model name hangs in the left margin so the videos stay centred. */
     .compare-grid {
       display: grid;
-      grid-template-columns: auto repeat(4, minmax(0, 1fr));
-      gap: 0.5rem 0.75rem;
-      align-items: center;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2rem 0;
     }
+    .compare-row { position: relative; width: 80%; margin: 0 auto; }
     .compare-grid video { width: 100%; display: block; border-radius: 6px; }
     .compare-grid .row-label {
+      position: absolute;
+      right: calc(100% + 1rem);
+      top: 50%;
+      transform: translateY(-50%);
       font-weight: 600;
       text-align: right;
       white-space: nowrap;
     }
-    .compare-grid .col-label {
-      font-size: 0.85rem;
-      color: #555;
-      text-align: center;
-    }
-    @media (max-width: 768px) {
-      .compare-grid { gap: 0.3rem; }
-      .compare-grid .row-label { font-size: 0.75rem; white-space: normal; }
-      .compare-grid .col-label { font-size: 0.7rem; }
+    /* Not enough side margin: put the name above the video instead. */
+    @media (max-width: 1250px) {
+      .compare-grid { gap: 1.5rem 0; }
+      .compare-grid .row-label {
+        position: static;
+        transform: none;
+        text-align: center;
+        margin-bottom: 0.4rem;
+      }
     }
 
     /* Stand-in for a video that hasn't been made yet. */
@@ -216,32 +234,9 @@
 
 <section class="section" style="padding: 1rem 1.5rem 2rem 1.5rem;">
   <div class="container is-max-desktop has-text-centered">
-    <div class="video-row">
-      <figure>
-        <video autoplay muted loop playsinline>
-          <source src="./static/videos/topskill_push.mp4" type="video/mp4">
-        </video>
-        <!-- <figcaption class="video-caption">Panda Robotiq</figcaption> -->
-      </figure>
-      <figure>
-        <video autoplay muted loop playsinline>
-          <source src="./static/videos/topskill_pick.mp4" type="video/mp4">
-        </video>
-        <!-- <figcaption class="video-caption">Panda Parallel-Jaw Gripper</figcaption> -->
-      </figure>
-      <figure>
-        <video autoplay muted loop playsinline>
-          <source src="./static/videos/topskill_leap.mp4" type="video/mp4">
-        </video>
-        <!-- <figcaption class="video-caption">LEAP Hand</figcaption> -->
-      </figure>
-      <figure>
-        <video autoplay muted loop playsinline>
-          <source src="./static/videos/topskill_aero.mp4" type="video/mp4">
-        </video>
-        <!-- <figcaption class="video-caption">Aero Hand</figcaption> -->
-      </figure>
-    </div>
+    <video autoplay muted loop playsinline style="width: 100%; display: block;">
+      <source src="./static/videos/topskill_all4_side_by_side.mp4" type="video/mp4">
+    </video>
     <!-- <p class="lead-text" style="margin-top: 1.25rem; margin-bottom: 0;">
       TopSkill discovers object translation and multi-axis rotation skills across four embodiments, with no rewards, demonstrations or goals.
     </p> -->
@@ -270,15 +265,21 @@
       <!-- unsupervised RL  -->
       methods struggle with dexterity?</span></h2>
     <p class="lead-text match-heading-width" style="text-align: left;">
-      Prior metric-aware skill discovery methods (e.g. METRA, CSD, LSD) are <strong>displacement-based</strong>:
-      they reward the agent for producing large state displacements along a skill direction \(z\).
+      Prior metric-aware skill discovery methods (e.g. METRA, CSD, LSD) are <strong style="color: red;">displacement-based</strong>:
+      they reward an agent for 
+      <!-- producing large state displacements  -->
+      producing large displacements in a learned embedding space
+      <!-- displacing an embedding of the state -->
+      along a skill direction \(z\).
       <!-- Displacement is measured in the embedding space of a learned 1-Lipschitz encoder (\phi). -->
-      These displacements are measured in the embedding space of a learned 1-Lipschitz encoder \(\phi\), which embeds the state \(s\).
+      <!-- The displacements are measured in the embedding space of a learned 1-Lipschitz encoder \(\phi\), which embeds the state \(s\). -->
+      To ensure the reward is bounded by the actual state displacement, the state embedding function \(\phi\) is constrained to be 1-Lipschitz.
       <!-- they learn a 1-Lipschitz state embedding \(\phi\) and reward the agent for displacement in that embedding space along the skill direction \(z\). -->
       <!-- When an object undergoes a full 360\(^{\circ}\) rotation, the net displacement in \(\mathrm{SO}(3)\) is zero, yielding zero reward. -->
     </p>
     </div>
-    <div style="font-size: 110%;">\[ R(s, z, s') = \big({\color{red}\underbrace{\phi(s') - \phi(s)\vphantom{\big(}}_{\text{displacement}}}\big)^\top z
+    <!-- <div style="font-size: 125%;">\[ R(s, z, s') = \big({\color{red}\underbrace{\phi(s') - \phi(s)\vphantom{\big(}}_{\text{displacement}}}\big)^\top z -->
+      <div style="font-size: 125%;">\[ R(s, z, s') = {\color{red}\big(\underbrace{\phi(s') - \phi(s)\rule[-0.45em]{0pt}{0.45em}}_{\text{displacement}}\big)}^\top z
       <!-- , \qquad  \text{where   } \phi \text{   is 1-Lipschitz}  -->
       \]</div>
 
@@ -294,14 +295,15 @@
     <h2 class="title is-3 section-heading thin one-line-heading" aria-hidden="true" style="visibility: hidden; height: 0; margin: 0; padding: 0; border: 0; overflow: hidden;">Why do prior unsupervised RL methods struggle with dexterity?</h2>
     <!-- PLACEHOLDER text: replace with final text. -->
     <p class="lead-text match-heading-width" style="text-align: justify;">
-      Displacement-based methods are well suited to learning object translation skills:
-      position lies in the flat Euclidean space \(\mathbb{R}^3\), so when an object is translated along a fixed direction,
+      Displacement-based methods are well suited to learning object translation skills.
+      Because position lies in the flat Euclidean space \(\mathbb{R}^3\),
+      when an object is translated along a fixed direction,
       displacements add up and the cumulative reward keeps growing.
-      However, they are poorly suited to learning rotation skills.
+      However, displacement-based methods are poorly suited to learning object rotation skills.
       Orientation lies in the compact manifold \(\mathrm{SO}(3)\), so rotating an object about a fixed axis eventually brings it back to where it started.
-      After a full 360\(^{\circ}\) turn, the net displacement, and hence the cumulative reward, is zero;
-      a skill that spins an object continuously earns no more than one that leaves it still.
-      As a result, displacement-based methods struggle to discover robust rotation and reorientation skills.
+      After a full 360\(^{\circ}\) turn, the net displacement, and hence the cumulative reward, is zero.
+      A skill that spins an object continuously therefore earns no more than one that leaves it still.
+      Consequently, displacement-based methods struggle to discover robust object rotation skills.
     </p>
     </div>
 
@@ -321,12 +323,18 @@
     <div class="heading-block">
     <h2 class="title is-3 section-heading thin one-line-heading" aria-hidden="true" style="visibility: hidden; height: 0; margin: 0; padding: 0; border: 0; overflow: hidden;">Why do prior unsupervised RL methods struggle with dexterity?</h2>
     <p class="lead-text match-heading-width" style="text-align: justify;">
-      To overcome the topological shortcomings of displacement-based methods, we propose TopSkill, a <strong>velocity-based</strong> skill discovery method.
-      TopSkill rewards the agent for moving an object with high instantaneous (linear and angular) velocity along a skill direction \(z\).
-      This velocity is measured in the embedding space of a learned 1-Lipschitz encoder \(\phi\), which embeds the object velocity \(y\).
+      To overcome the topological shortcomings of displacement-based methods, we propose TopSkill, a <strong style="color: #28A428;">velocity-based</strong> skill discovery method that optimizes for instantaneous motion instead of displacement.      We additionally give agents a preference for moving objects rather than their own bodies.
+      Putting these together, TopSkill rewards an agent for
+      moving an object with 
+      <!-- producing -->
+      high 
+      <!-- (linear and angular) -->
+       velocity \(y = (v, \omega)\) along a skill direction \(z\), where \(v\) and \(\omega\) are linear and angular velocity, respectively.
+      <!-- To ensure the reward is bounded by the actual object velocity \(y\), the state embedding function \(\phi\) is constrained to be zero-preserving, i.e. \(\phi(0) = 0\), as well as 1-Lipschitz. -->
+      <!-- This velocity is measured in the embedding space of a learned 1-Lipschitz encoder \(\phi\), which embeds the object velocity \(y\). -->
       <!-- TopSkill learns an embedding \(\phi\) of the object's (linear and angular) velocity \(y\) and rewards the agent for how far the embedded velocity extends along the skill direction \(z\). -->
     </div>
-    <div style="font-size: 125%;">\[ R(y, z) = {\color{limegreen}\underbrace{\phi(y)\vphantom{\big(}}_{\text{velocity}}}^\top z
+    <div style="font-size: 125%;">\[ R(y, z) = {\color{#28A428}\underbrace{\phi(y)\vphantom{\big(}}_{\mathclap{\text{velocity}}}}^\top z
       <!-- , \qquad  \text{where   } \phi \text{   is 1-Lipschitz}  -->
       \]</div>
     <video autoplay muted loop playsinline style="width: 48%; min-width: 280px; max-width: 100%; margin-bottom: 2rem;">
@@ -335,8 +343,12 @@
     <div class="heading-block">
     <h2 class="title is-3 section-heading thin one-line-heading" aria-hidden="true" style="visibility: hidden; height: 0; margin: 0; padding: 0; border: 0; overflow: hidden;">Why do prior unsupervised RL methods struggle with dexterity?</h2>
     <p class="lead-text match-heading-width" style="text-align: justify;">
-      Different angular velocities rotate the object about different axes.
-      A skill that rotates an object at a constant angular velocity \(\omega\) earns reward at every step, for as long as the rotation continues.
+      Because the reward depends on instantaneous velocity,
+      rotating an object about a fixed axis earns reward at every step,
+      and the cumulative reward keeps growing for as long as the rotation continues.
+      This allows TopSkill to discover a diverse set of object rotation skills,
+      with different skill directions \(z\) inducing rotations about different axes.
+      <!-- , for as long as the rotation continues. -->
        <!-- so TopSkill can discover multiple rotation skills. -->
     </p>
     </div>
@@ -368,23 +380,24 @@
   <div class="container is-max-desktop has-text-centered">
     <h2 class="title is-3 section-heading thin">Discovered skills</h2>
     <p class="lead-text" style="text-align: justify;">
-      We give the baselines the object pose as input, so they also focus on the object. They still mostly learn to translate it, while TopSkill also learns to rotate it about multiple axes.</p>
+      Here we show rollouts of the skill-conditioned policy \(\pi(a|s,z)\) for different skills \(z\).
+      TopSkill discovers a diverse set of object translation and rotation skills across four embodiments, with no demonstrations or task specifications.
+      <!-- We give the baselines the object pose as input, so they also focus on the object. They still mostly learn to translate it, while TopSkill also learns to rotate it about multiple axes. -->
+    </p>
 
     <!-- PLACEHOLDER: replace each .video-placeholder with a <video> of a baseline rollout,
          e.g. ./static/videos/metra_push.mp4, metra_pick.mp4, metra_leap.mp4, metra_aero.mp4.
          Add further rows (CSD, LSD, METRA-C, DIAYN) by copying the METRA row. -->
     <div class="compare-grid">
-      <div class="row-label">TopSkill (ours)</div>
-      <video autoplay muted loop playsinline><source src="./static/videos/topskill_push.mp4" type="video/mp4"></video>
-      <video autoplay muted loop playsinline><source src="./static/videos/topskill_pick.mp4" type="video/mp4"></video>
-      <video autoplay muted loop playsinline><source src="./static/videos/topskill_leap.mp4" type="video/mp4"></video>
-      <video autoplay muted loop playsinline><source src="./static/videos/topskill_aero.mp4" type="video/mp4"></video>
+      <div class="compare-row">
+        <div class="row-label">TopSkill</div>
+        <video autoplay muted loop playsinline><source src="./static/videos/topskill_all4_side_by_side.mp4" type="video/mp4"></video>
+      </div>
 
-      <div class="row-label">METRA (pose)</div>
-      <div class="video-placeholder">METRA video</div>
-      <div class="video-placeholder">METRA video</div>
-      <div class="video-placeholder">METRA video</div>
-      <div class="video-placeholder">METRA video</div>
+      <div class="compare-row">
+        <div class="row-label">METRA (pose)</div>
+        <video autoplay muted loop playsinline><source src="./static/videos/metra_all4_side_by_side.mp4" type="video/mp4"></video>
+      </div>
     </div>
   </div>
 </section>
@@ -393,27 +406,28 @@
   <div class="container is-max-desktop has-text-centered">
     <h2 class="title is-3 section-heading thin">Solving downstream tasks</h2>
     <p class="lead-text" style="text-align: justify;">
-      We freeze the learned skills and train a high-level policy that picks a skill every 10 steps to solve sparse-reward tasks. TopSkill matches the baselines on the Panda tasks, where translation dominates, and clearly outperforms them on rotation tasks with multi-fingered hands.</p>
+      We freeze the learned skill-conditioned policy \(\pi(a|s,z)\) and train a high-level policy \(\pi(z|s)\) to solve sparse-reward tasks. 
+      The high-level policy selects a skill every 10 steps.
+      TopSkill matches the baselines on the Panda tasks, where translation dominates, and clearly outperforms them on rotation tasks with multi-fingered hands.</p>
 
     <!-- PLACEHOLDER: replace each .video-placeholder with a <video> of the high-level policy solving that task. -->
-    <div class="video-grid" style="--cols: 3;">
-      <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">PandaRobotiqPushCube</figcaption></figure>
-      <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">PandaPickCubePosition</figcaption></figure>
-      <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">PandaPickCubePose</figcaption></figure>
-      <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">LEAPCubeReorient</figcaption></figure>
-      <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">LEAPCubeRotateZ</figcaption></figure>
-      <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">AeroCubeRotateZ</figcaption></figure>
+    <div class="video-grid centered" style="--cols: 3; width: 80%;">
+      <figure><video autoplay muted loop playsinline><source src="./static/videos/downstream_push_pose_fast_large10.mp4" type="video/mp4"></video><figcaption class="video-caption">PandaRobotiqPushCube</figcaption></figure>
+      <figure><video autoplay muted loop playsinline><source src="./static/videos/downstream_pick_position_fast_large10.mp4" type="video/mp4"></video><figcaption class="video-caption">PandaPickCubePosition</figcaption></figure>
+      <div style="flex-basis: 100%; height: 0; margin-top: -1rem;"></div><!-- line break: two videos on the top row -->
+      <figure><video autoplay muted loop playsinline><source src="./static/videos/downstream_leap_reorient_fast_large10.mp4" type="video/mp4"></video><figcaption class="video-caption">LEAPCubeReorient</figcaption></figure>
+      <figure><video autoplay muted loop playsinline><source src="./static/videos/downstream_leap_rotate_test6.mp4" type="video/mp4"></video><figcaption class="video-caption">LEAPCubeRotateZ</figcaption></figure>
+      <figure><video autoplay muted loop playsinline><source src="./static/videos/downstream_aero_rotate_test8.mp4" type="video/mp4"></video><figcaption class="video-caption">AeroCubeRotateZ</figcaption></figure>
     </div>
   </div>
 </section>
 
-<section class="section" style="padding: 2rem 1.5rem 0.5rem 1.5rem;">
+<!-- <section class="section" style="padding: 2rem 1.5rem 0.5rem 1.5rem;">
   <div class="container is-max-desktop has-text-centered">
     <h2 class="title is-3 section-heading thin">Zero-shot goal reaching</h2>
     <p class="lead-text" style="text-align: justify;">
-      Given a goal pose, TopSkill computes the twist \(y^*\) that moves the object toward it and selects the skill \(z = \phi(y^*)/\|\phi(y^*)\|\), with no further training. It outperforms the baselines on orientation goals and stays competitive on position goals.</p>
-
-    <!-- PLACEHOLDER: replace each .video-placeholder with a <video> of zero-shot goal reaching. -->
+      Given a goal object pose, TopSkill can compute the object velocity \(y^*\) that moves the object toward it and selects the skill \(z = \phi(y^*)/\|\phi(y^*)\|\), with no further training.
+      It outperforms the baselines on orientation goals and stays competitive on position goals.</p>
     <div class="video-grid" style="--cols: 5;">
       <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">PandaRobotiqGoal</figcaption></figure>
       <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">PandaPickGoal (position)</figcaption></figure>
@@ -422,7 +436,7 @@
       <figure><div class="video-placeholder">Video</div><figcaption class="video-caption">AeroCubeGoal</figcaption></figure>
     </div>
   </div>
-</section>
+</section> -->
 
 <section class="section" style="padding: 2rem 1.5rem 3rem 1.5rem;">
   <div class="container is-max-desktop has-text-centered">
